@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import pytest
 import yaml
 
+from omi.creation.generator import FileFilterOptions, generate_oemetadata_yaml_from_datapackage
 from omi.creation.init import init_dataset, init_resources_from_files
 
 if TYPE_CHECKING:
@@ -92,3 +94,59 @@ def test_init_resources_explicit_delimiter(tmp_path: Path) -> None:
         (base_dir / "resources" / "my_dp" / "comma_style.resource.yaml").read_text(encoding="utf-8"),
     )
     assert [field["name"] for field in comma["schema"]["fields"]] == ["name,value"]
+
+
+def test_generate_datapackage_does_not_invent_project_context(tmp_path: Path) -> None:
+    """Omitting project context must not insert example project details."""
+    root = tmp_path / "my_dp"
+    _write_datapackage(root)
+    output = tmp_path / "metadata.yaml"
+    dataset_metadata = {"name": "my_dp", "title": "Energy dataset"}
+
+    generate_oemetadata_yaml_from_datapackage(root, output, dataset_metadata, FileFilterOptions())
+
+    doc = yaml.safe_load(output.read_text(encoding="utf-8"))
+    assert doc["template"] == {"context": {}}
+    assert doc["dataset"] == dataset_metadata
+    resources = {resource["name"]: resource for resource in doc["resources"]}
+    assert set(resources) == {"wind", "comma_style"}
+    assert [field["name"] for field in resources["wind"]["schema"]["fields"]] == [
+        "name",
+        "capacity",
+        "region",
+    ]
+    assert resources["comma_style"]["dialect"]["delimiter"] == ","
+
+
+@pytest.mark.parametrize(
+    "project_context",
+    [
+        {},
+        {"title": "研究 project"},
+        {
+            "title": "Research project",
+            "homepage": "https://example.invalid/project",
+            "contact": "metadata@example.invalid",
+        },
+    ],
+    ids=["empty", "partial", "complete"],
+)
+def test_generate_datapackage_uses_supplied_project_context(tmp_path: Path, project_context: dict) -> None:
+    """The shared project context is copied into the template without example values."""
+    root = tmp_path / "my_dp"
+    _write_datapackage(root)
+    output = tmp_path / "metadata.yaml"
+    dataset_metadata = {"name": "my_dp", "title": "Energy dataset"}
+
+    generate_oemetadata_yaml_from_datapackage(
+        root,
+        output,
+        dataset_metadata,
+        FileFilterOptions(),
+        project_context=project_context,
+    )
+
+    doc = yaml.safe_load(output.read_text(encoding="utf-8"))
+    assert doc["template"] == {"context": project_context}
+    assert doc["dataset"] == dataset_metadata
+    assert {resource["name"] for resource in doc["resources"]} == {"wind", "comma_style"}
