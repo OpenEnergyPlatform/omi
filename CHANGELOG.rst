@@ -4,7 +4,7 @@ Changelog
 
 current
 --------------------
-* ...
+* Allow callers of the datapackage YAML generator to specify the shared project context; leave it empty by default instead of writing example project details (#141).
 
 1.3.0 (2026-10-20)
 --------------------

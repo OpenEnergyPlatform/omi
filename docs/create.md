@@ -50,6 +50,27 @@ Assemble **multiple** datasets and write each as `<output_dir>/<dataset_id>.json
 
 ---
 
+## Generate a single YAML configuration from local files
+
+Separately from the split-files assembly API above, the datapackage generator can scaffold a single configuration from an existing directory of data files. Its optional, keyword-only `project_context` mapping is written to `template.context`. If omitted, the context is empty; it does not inherit the dataset title or insert example contact details.
+
+```python
+from omi.creation.generator import (
+    FileFilterOptions,
+    generate_oemetadata_yaml_from_datapackage,
+)
+
+generate_oemetadata_yaml_from_datapackage(
+    directory="./data",
+    output_yaml="./metadata.yaml",
+    dataset_metadata={"name": "powerplants", "title": "Power plants"},
+    filter_opts=FileFilterOptions(),
+    project_context={"title": "Energy research project"},
+)
+```
+
+---
+
 ## Quick examples
 
 ### One dataset (convention-based discovery)

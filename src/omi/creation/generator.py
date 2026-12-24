@@ -137,6 +137,8 @@ def generate_oemetadata_yaml_from_datapackage(
     output_yaml: Union[str, Path],
     dataset_metadata: dict,
     filter_opts: FileFilterOptions,
+    *,
+    project_context: dict | None = None,
 ) -> None:
     """
     Generate an OEMetadata YAML configuration file based on files in a directory or zipped directory.
@@ -151,6 +153,9 @@ def generate_oemetadata_yaml_from_datapackage(
         Metadata for the dataset, including name, title, description, and ID.
     filter_opts: FileFilterOptions
         Filtering options for excluding files by extension, pattern, or hidden state.
+    project_context: dict | None
+        Shared project context for the template. If omitted, the context is left empty
+        instead of inserting example project metadata.
     """
     temp_dir = None
     directory = Path(directory)
@@ -169,12 +174,8 @@ def generate_oemetadata_yaml_from_datapackage(
 
     yaml_structure = {
         "dataset": dataset_metadata,
-        "template": {  # TODO @jh-RLI: This section must be defined by user # noqa: TD003
-            "context": {
-                "title": "Your Project Title",
-                "homepage": "https://yourhomepage.org",
-                "contact": "contact@yourproject.org",
-            },
+        "template": {
+            "context": project_context if project_context is not None else {},
         },
         "resources": resources,
     }
