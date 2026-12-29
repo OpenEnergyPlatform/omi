@@ -4,7 +4,7 @@ Changelog
 
 current
 --------------------
-* ...
+* Fix delimiter detection when inline CSV text exceeds filesystem filename limits; fall back for unsamplable paths.
 
 1.3.0 (2026-10-20)
 --------------------
