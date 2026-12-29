@@ -30,7 +30,12 @@ _SAMPLE_LINES = 20
 def _sample_from_path_or_text(data: Union[str, Path], max_lines: int) -> Optional[list[str]]:
     """Sample lines from a file path, or from inline CSV text if it is not a path."""
     path = Path(data)
-    if not path.is_file():
+    try:
+        is_file = path.is_file()
+    except OSError:
+        # Inline CSV text may exceed the filesystem filename length limit.
+        is_file = False
+    if not is_file:
         # Not a path but possibly inline CSV content
         return data.splitlines()[:max_lines] if isinstance(data, str) and "\n" in data else None
     try:
@@ -100,7 +105,8 @@ def detect_delimiter(data: Any, candidates: tuple[str, ...] = DELIMITER_CANDIDAT
     Parameters
     ----------
     data: Any
-        Data read from a CSV file or other source Frictionless may understand.
+        File path, inline CSV text, or seekable stream; unsupported inputs
+        fall back to the default delimiter.
     candidates: tuple[str, ...]
         Delimiters to consider, in tie-breaking order.
 

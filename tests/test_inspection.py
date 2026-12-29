@@ -1,6 +1,9 @@
 """Tests for `inspection` module of OMI."""
 
 import pathlib
+import sys
+
+import pytest
 
 from omi import inspection
 
@@ -106,3 +109,22 @@ def test_inspection_fields_keep_documentation_slots():
 
     for field in metadata["resources"][0]["schema"]["fields"]:
         assert set(field) == {"name", "description", "type", "nullable", "unit", "isAbout", "valueReference"}
+
+
+def test_detect_delimiter_long_inline_csv():
+    """Inline CSV larger than a filesystem name limit is still sampled."""
+    inline = "name,region\n" + "x" * 500 + ",east\n" + "y" * 500 + ",west\n"
+    assert inspection.detect_delimiter(inline) == ","
+
+
+def test_detect_delimiter_unreadable_long_filename():
+    """An unsamplable path follows the documented default-delimiter behavior."""
+    assert inspection.detect_delimiter(pathlib.Path("x" * 500)) == inspection.DEFAULT_DELIMITER
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows does not allow newlines in filenames")
+def test_detect_delimiter_valid_path_with_newline(tmp_path: pathlib.Path):
+    """A real file takes priority over treating a string as inline data."""
+    path = tmp_path / "data\nfile.csv"
+    path.write_text("name|region\nwind|east\n", encoding="utf-8")
+    assert inspection.detect_delimiter(str(path)) == "|"
